@@ -9,14 +9,58 @@ let videoEl = null;
 let timeUpdateHandler = null;
 
 // --- Config loading -------------------------------------------------------
-// config.json is bundled inside the extension. The background script reads
-// and caches it; we just ask for it here.
+// Two sources are merged: config.json bundled with the extension (read via
+// the background script) and any ranges recorded from the popup, kept in
+// browser.storage.local under the "muteConfig" key.
+
+let bundledConfig = {};
+let recordedConfig = {};
+
+function mergeConfigs() {
+  const merged = {};
+  const videoIds = new Set([...Object.keys(bundledConfig), ...Object.keys(recordedConfig)]);
+  for (const id of videoIds) {
+    const combined = [...(bundledConfig[id] || []), ...(recordedConfig[id] || [])];
+    const seen = new Set();
+    merged[id] = combined.filter((r) => {
+      const key = `${r.start}-${r.end}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+  muteConfig = merged;
+}
 
 function loadConfig() {
   browser.runtime.sendMessage({ type: "getConfig" }).then((data) => {
-    muteConfig = data || {};
+    bundledConfig = data || {};
+    mergeConfigs();
+  });
+  browser.storage.local.get("muteConfig").then((data) => {
+    recordedConfig = data.muteConfig || {};
+    mergeConfigs();
   });
 }
+
+// Live-update if the popup records a new range while this tab is open.
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.muteConfig) {
+    recordedConfig = changes.muteConfig.newValue || {};
+    mergeConfigs();
+  }
+});
+
+// Lets the popup ask "what video is playing, and at what time?" so it can
+// prefill the range-recording form.
+browser.runtime.onMessage.addListener((message) => {
+  if (message && message.type === "getPlaybackInfo") {
+    return Promise.resolve({
+      videoId: currentVideoId,
+      currentTime: videoEl ? videoEl.currentTime : null,
+    });
+  }
+});
 
 // --- Video ID extraction ---------------------------------------------------
 // The YouTube video ID (the 11-character "v" query param, e.g. dQw4w9WgXcQ)
