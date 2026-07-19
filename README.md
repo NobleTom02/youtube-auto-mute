@@ -19,7 +19,7 @@
 
 1. Play a YouTube video and pause (or just note) where a muted section should start.
 2. Click the toolbar icon. It shows the video ID and current playback time.
-3. Adjust the **Start** / **End** fields (seconds) — the ● button refills a field with the current playback time — and click **Save range**.
+3. Adjust the **Start** / **End** fields (`min:sec`, e.g. `1:23`) — the ● button refills a field with the current playback time — and click **Save range**. Leave **Start** blank to mute from the beginning, or **End** blank to mute to the end of the video.
 
 Recorded ranges are stored per video and applied automatically on future plays of that video, in this browser profile.
 
@@ -34,12 +34,13 @@ Two sources are merged at playback time, both keyed by **YouTube video ID** — 
 {
   "dQw4w9WgXcQ": [
     { "start": 15, "end": 30 },
-    { "start": 90, "end": 105 }
+    { "start": 90 },
+    { "end": 10 }
   ]
 }
 ```
 
-`start` / `end` are playback seconds. To change `config.json` itself, edit it and reload the extension from `about:debugging`.
+`start` / `end` are playback seconds; omit `start` to mute from the beginning, or `end` to mute through to the end of the video. To change `config.json` itself, edit it and reload the extension from `about:debugging`.
 
 ## Extracting your recorded data
 

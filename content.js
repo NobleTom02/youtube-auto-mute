@@ -94,7 +94,11 @@ function handleTimeUpdate() {
   if (!videoEl) return;
   const ranges = getRangesForCurrentVideo();
   const t = videoEl.currentTime;
-  const inRange = ranges.some((r) => t >= r.start && t < r.end);
+  const inRange = ranges.some((r) => {
+    const start = r.start != null ? r.start : 0;
+    const end = r.end != null ? r.end : Infinity;
+    return t >= start && t < end;
+  });
 
   if (inRange && !videoEl.muted) {
     videoEl.muted = true;

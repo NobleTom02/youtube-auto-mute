@@ -10,6 +10,17 @@ function formatTime(seconds) {
   return `${m}:${String(r).padStart(2, "0")}`;
 }
 
+// Accepts "mm:ss", "m:ss", or a bare number of seconds. Empty/blank input
+// means "unset" (null) — start defaults to the beginning, end to the end.
+function parseTime(value) {
+  const trimmed = (value || "").trim();
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
+  const match = trimmed.match(/^(\d+):([0-5]?\d)$/);
+  if (match) return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+  return NaN;
+}
+
 function renderEmpty(message) {
   mainEl.innerHTML = `<div class="empty-state">${message}</div>`;
 }
@@ -24,16 +35,16 @@ function renderRecorder(videoId, currentTime, savedRanges) {
     <div class="label">New mute range</div>
     <div class="field-row">
       <div class="field">
-        <label for="startInput">Start (sec)</label>
+        <label for="startInput">Start</label>
         <div class="input-group">
-          <input type="number" id="startInput" min="0" step="1" value="${Math.floor(currentTime)}" />
+          <input type="text" id="startInput" placeholder="0:00" value="${formatTime(currentTime)}" />
           <button class="use-now" id="startNow" title="Use current time">&#9679;</button>
         </div>
       </div>
       <div class="field">
-        <label for="endInput">End (sec)</label>
+        <label for="endInput">End</label>
         <div class="input-group">
-          <input type="number" id="endInput" min="0" step="1" value="${Math.floor(currentTime) + 5}" />
+          <input type="text" id="endInput" placeholder="end of video" />
           <button class="use-now" id="endNow" title="Use current time">&#9679;</button>
         </div>
       </div>
@@ -61,13 +72,15 @@ function renderSavedRanges(ranges) {
     return;
   }
   listEl.innerHTML = ranges
-    .map(
-      (r, i) => `
+    .map((r, i) => {
+      const startLabel = r.start != null ? formatTime(r.start) : "0:00";
+      const endLabel = r.end != null ? formatTime(r.end) : "end";
+      return `
       <li>
-        <span>${formatTime(r.start)} – ${formatTime(r.end)}</span>
+        <span>${startLabel} – ${endLabel}</span>
         <button class="remove" data-index="${i}" title="Remove">&times;</button>
-      </li>`
-    )
+      </li>`;
+    })
     .join("");
 
   listEl.querySelectorAll(".remove").forEach((btn) => {
@@ -85,7 +98,7 @@ async function refillNow(inputId) {
   try {
     const info = await browser.tabs.sendMessage(currentTabId, { type: "getPlaybackInfo" });
     if (info && info.currentTime != null) {
-      document.getElementById(inputId).value = Math.floor(info.currentTime);
+      document.getElementById(inputId).value = formatTime(info.currentTime);
     }
   } catch (e) {
     setStatus("Couldn't read current time — is the video still playing?", "error");
@@ -100,16 +113,24 @@ function setStatus(message, type) {
 }
 
 async function addRange() {
-  const start = parseFloat(document.getElementById("startInput").value);
-  const end = parseFloat(document.getElementById("endInput").value);
+  const start = parseTime(document.getElementById("startInput").value);
+  const end = parseTime(document.getElementById("endInput").value);
 
-  if (isNaN(start) || isNaN(end) || end <= start) {
-    setStatus("End must be greater than start.", "error");
+  if (Number.isNaN(start) || Number.isNaN(end)) {
+    setStatus("Use min:sec, like 1:23 — or leave a field blank.", "error");
+    return;
+  }
+  if (start != null && end != null && end <= start) {
+    setStatus("End must be after start.", "error");
     return;
   }
 
+  const range = {};
+  if (start != null) range.start = start;
+  if (end != null) range.end = end;
+
   const { config, ranges } = await getStoredRanges();
-  const updated = [...ranges, { start, end }].sort((a, b) => a.start - b.start);
+  const updated = [...ranges, range].sort((a, b) => (a.start || 0) - (b.start || 0));
   config[currentVideoId] = updated;
 
   await browser.storage.local.set({ muteConfig: config });

@@ -20,7 +20,7 @@
 
   body {
     margin: 0;
-    width: 340px;
+    width: 360px;
     background: var(--bg);
     color: var(--text);
     font-family: var(--sans);
@@ -105,7 +105,8 @@
   }
 
   .field {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .field label {
@@ -117,6 +118,8 @@
 
   .field .input-group {
     display: flex;
+    min-width: 0;
+    width: 100%;
     border: 1px solid var(--border);
     border-radius: 7px;
     overflow: hidden;
@@ -124,7 +127,8 @@
   }
 
   .field input {
-    flex: 1;
+    flex: 1 1 0;
+    width: 100%;
     min-width: 0;
     background: transparent;
     border: none;
@@ -303,8 +307,8 @@
   </div>
 
   <footer>
-    Recorded ranges are saved for this video and applied automatically next
-    time it plays. Built-in ranges also live in <code>config.json</code>.
+    Saved ranges apply automatically the next time you watch this video.
+    Leave a field blank to mute from the start, or all the way to the end.
   </footer>
 
   <script src="popup.js"></script>
