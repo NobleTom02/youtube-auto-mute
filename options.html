@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mute Scheduler</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --panel: #181818;
+    --border: #2a2a2a;
+    --text: #f1f1f1;
+    --muted-text: #9a9a9a;
+    --accent: #ff0033;
+    --good: #3ddc84;
+    --mono: "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    width: 460px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin: 0 0 2px;
+  }
+
+  header p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted-text);
+    line-height: 1.5;
+  }
+
+  /* Signature element: a scrubber-style timeline showing muted segments */
+  .timeline {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 6px;
+    margin: 14px 0 4px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--border);
+  }
+
+  .timeline span {
+    height: 100%;
+    background: var(--border);
+    flex: 1;
+  }
+
+  .timeline span.muted {
+    background: var(--accent);
+  }
+
+  main {
+    padding: 20px 24px 24px;
+  }
+
+  .section {
+    margin-bottom: 20px;
+  }
+
+  .section:last-child {
+    margin-bottom: 0;
+  }
+
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-text);
+    margin-bottom: 8px;
+  }
+
+  .dropzone {
+    position: relative;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 22px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .dropzone:hover,
+  .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(255, 0, 51, 0.05);
+  }
+
+  .dropzone .icon {
+    font-size: 18px;
+    margin-bottom: 6px;
+    display: block;
+    opacity: 0.8;
+  }
+
+  .dropzone .primary {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .dropzone .secondary {
+    font-size: 11px;
+    color: var(--muted-text);
+    margin-top: 2px;
+  }
+
+  .dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  #status {
+    font-size: 12px;
+    margin-top: 10px;
+    min-height: 16px;
+    line-height: 1.5;
+  }
+
+  #status.error { color: var(--accent); }
+  #status.ok { color: var(--good); }
+
+  pre#preview {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    max-height: 220px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: #ccc;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  pre#preview.empty::before {
+    content: "No config loaded yet";
+    color: var(--muted-text);
+  }
+
+  footer {
+    padding: 12px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted-text);
+  }
+
+  footer code {
+    font-family: var(--mono);
+    background: var(--panel);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1>Mute Scheduler</h1>
+    <p>Import a JSON schedule to auto-mute YouTube videos during set ranges.</p>
+    <div class="timeline" id="timeline" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <div class="section">
+      <div class="label">Config file</div>
+      <div class="dropzone" id="dropzone">
+        <span class="icon">&#8593;</span>
+        <div class="primary">Click to choose, or drop a .json file</div>
+        <div class="secondary">Keyed by YouTube video ID</div>
+        <input type="file" id="fileInput" accept="application/json,.json" />
+      </div>
+      <div id="status"></div>
+    </div>
+
+    <div class="section">
+      <div class="label">Loaded schedule</div>
+      <pre id="preview" class="empty"></pre>
+    </div>
+  </main>
+
+  <footer>
+    Format: <code>{ "&lt;videoId&gt;": [{ "start": 15, "end": 30 }] }</code>
+  </footer>
+
+  <script src="options.js"></script>
+</body>
+</html>

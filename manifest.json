@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Mute Scheduler",
+  "version": "1.0.0",
+  "description": "Automatically mutes YouTube videos during time ranges defined in a config file you import.",
+  "permissions": ["storage"],
+  "host_permissions": ["*://www.youtube.com/*"],
+  "action": {
+    "default_popup": "options.html",
+    "default_title": "YouTube Mute Scheduler"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "youtube-mute-scheduler@example.local",
+      "strict_min_version": "109.0"
+    }
+  }
+}
