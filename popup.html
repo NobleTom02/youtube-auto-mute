@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mute Scheduler</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --panel: #181818;
+    --border: #2a2a2a;
+    --text: #f1f1f1;
+    --muted-text: #9a9a9a;
+    --accent: #ff0033;
+    --good: #3ddc84;
+    --mono: "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    width: 380px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  header img {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    flex-shrink: 0;
+  }
+
+  header .title h1 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: 0.01em;
+  }
+
+  header .title p {
+    margin: 1px 0 0;
+    font-size: 11px;
+    color: var(--muted-text);
+  }
+
+  /* Signature element: a scrubber-style timeline showing muted segments */
+  .timeline {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 6px;
+    margin: 0 20px;
+    margin-top: 14px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--border);
+  }
+
+  .timeline span {
+    height: 100%;
+    background: var(--border);
+    flex: 1;
+  }
+
+  .timeline span.muted {
+    background: var(--accent);
+  }
+
+  main {
+    padding: 16px 20px 20px;
+  }
+
+  .stat-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .stat {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .stat .n {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .stat .l {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-text);
+    margin-top: 2px;
+  }
+
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-text);
+    margin-bottom: 8px;
+  }
+
+  pre#preview {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    max-height: 200px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: #ccc;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+
+  pre#preview.empty::before {
+    content: "config.json is empty";
+    color: var(--muted-text);
+  }
+
+  pre#preview.error {
+    color: var(--accent);
+  }
+
+  footer {
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted-text);
+    line-height: 1.5;
+  }
+
+  footer code {
+    font-family: var(--mono);
+    background: var(--panel);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <img src="icons/icon-48.png" alt="" />
+    <div class="title">
+      <h1>Mute Scheduler</h1>
+      <p>Auto-mutes YouTube during scheduled ranges</p>
+    </div>
+  </header>
+
+  <div class="timeline" id="timeline" aria-hidden="true"></div>
+
+  <main>
+    <div class="stat-row">
+      <div class="stat">
+        <div class="n" id="videoCount">–</div>
+        <div class="l">Videos</div>
+      </div>
+      <div class="stat">
+        <div class="n" id="rangeCount">–</div>
+        <div class="l">Mute ranges</div>
+      </div>
+    </div>
+
+    <div class="label">config.json</div>
+    <pre id="preview" class="empty"></pre>
+  </main>
+
+  <footer>
+    Edit <code>config.json</code> in the extension folder, then reload it at
+    <code>about:debugging</code> to apply changes.
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

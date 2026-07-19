@@ -9,19 +9,14 @@ let videoEl = null;
 let timeUpdateHandler = null;
 
 // --- Config loading -------------------------------------------------------
+// config.json is bundled inside the extension. The background script reads
+// and caches it; we just ask for it here.
 
 function loadConfig() {
-  browser.storage.local.get("muteConfig").then((data) => {
-    muteConfig = data.muteConfig || {};
+  browser.runtime.sendMessage({ type: "getConfig" }).then((data) => {
+    muteConfig = data || {};
   });
 }
-
-// Keep in sync if the user re-imports a config from the options page.
-browser.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.muteConfig) {
-    muteConfig = changes.muteConfig.newValue || {};
-  }
-});
 
 // --- Video ID extraction ---------------------------------------------------
 // The YouTube video ID (the 11-character "v" query param, e.g. dQw4w9WgXcQ)
