@@ -1,0 +1,117 @@
+// content.js
+// Runs on every www.youtube.com page. Watches the <video> element and mutes
+// it during any time range the config specifies for the current video ID.
+
+let muteConfig = {};
+let currentVideoId = null;
+let mutedByExtension = false;
+let videoEl = null;
+let timeUpdateHandler = null;
+
+// --- Config loading -------------------------------------------------------
+
+function loadConfig() {
+  browser.storage.local.get("muteConfig").then((data) => {
+    muteConfig = data.muteConfig || {};
+  });
+}
+
+// Keep in sync if the user re-imports a config from the options page.
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.muteConfig) {
+    muteConfig = changes.muteConfig.newValue || {};
+  }
+});
+
+// --- Video ID extraction ---------------------------------------------------
+// The YouTube video ID (the 11-character "v" query param, e.g. dQw4w9WgXcQ)
+// is the right key for the config: it's stable, globally unique per video,
+// present in the URL on every watch page, and unaffected by playlist
+// position, title changes, or which channel is being viewed.
+
+function getVideoIdFromUrl() {
+  try {
+    const url = new URL(location.href);
+    if (url.pathname === "/watch") {
+      return url.searchParams.get("v");
+    }
+    // Handles youtube.com/shorts/<id>
+    const shortsMatch = url.pathname.match(/^\/shorts\/([A-Za-z0-9_-]{11})/);
+    if (shortsMatch) return shortsMatch[1];
+  } catch (e) {
+    // ignore
+  }
+  return null;
+}
+
+// --- Mute logic -------------------------------------------------------------
+
+function getRangesForCurrentVideo() {
+  if (!currentVideoId) return [];
+  return muteConfig[currentVideoId] || [];
+}
+
+function handleTimeUpdate() {
+  if (!videoEl) return;
+  const ranges = getRangesForCurrentVideo();
+  const t = videoEl.currentTime;
+  const inRange = ranges.some((r) => t >= r.start && t < r.end);
+
+  if (inRange && !videoEl.muted) {
+    videoEl.muted = true;
+    mutedByExtension = true;
+  } else if (!inRange && mutedByExtension) {
+    videoEl.muted = false;
+    mutedByExtension = false;
+  }
+}
+
+function attachToVideo(el) {
+  if (videoEl === el) return;
+  if (videoEl && timeUpdateHandler) {
+    videoEl.removeEventListener("timeupdate", timeUpdateHandler);
+  }
+  videoEl = el;
+  mutedByExtension = false;
+  timeUpdateHandler = handleTimeUpdate;
+  videoEl.addEventListener("timeupdate", timeUpdateHandler);
+}
+
+function findVideoElement() {
+  return document.querySelector("video.html5-main-video") || document.querySelector("video");
+}
+
+// --- Navigation handling -----------------------------------------------------
+// YouTube is a single-page app: the URL changes without a full page reload,
+// so we need to detect navigation and re-read the video ID + re-attach.
+
+function onNavigate() {
+  currentVideoId = getVideoIdFromUrl();
+  mutedByExtension = false;
+
+  const tryAttach = () => {
+    const el = findVideoElement();
+    if (el) {
+      attachToVideo(el);
+    } else {
+      setTimeout(tryAttach, 300);
+    }
+  };
+  tryAttach();
+}
+
+document.addEventListener("yt-navigate-finish", onNavigate);
+
+// Fallback in case yt-navigate-finish isn't fired (older/newer YouTube builds)
+let lastUrl = location.href;
+new MutationObserver(() => {
+  if (location.href !== lastUrl) {
+    lastUrl = location.href;
+    onNavigate();
+  }
+}).observe(document, { subtree: true, childList: true });
+
+// --- Init ---------------------------------------------------------------
+
+loadConfig();
+onNavigate();
